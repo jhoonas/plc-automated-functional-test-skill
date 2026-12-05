@@ -14,7 +14,7 @@ A method for testing PLC sequence software the way an operator meets it.
 The scripts in `scripts/` handle the mechanical parts:
 - native-resolution screenshots;
 - highlight boxes;
-- the Word report;
+- the report (Word, PDF or both);
 - alarm-text width checks;
 - actions timed from a log.
 
@@ -43,7 +43,7 @@ Before planning, learn how you can observe and influence the system:
 - **What needs a person:** some actions need the user at the simulator, such as PLC STOP/RUN, power cycles or anything behind a login you must not use. Mark those cases "Not run" unless the user is there to do them.
 
 ### 2. Take expected behaviour from the source
-Read the project export before writing a single expected result. Plans, memory and old reports drift from the code. Ask the user for an export the files can be read from: a text or Markdown export of the blocks (TIA Portal can export via Openness or add-ins), PLCopen XML, structured text files, and the HMI's text lists and screen definitions. Search it with ordinary file tools. Note:
+Read the project export before writing a single expected result. Plans, memory and old reports drift from the code. The program has to be exported to files first: a project file (`.ap18`, `.zap18` and the like) cannot be read directly. Ask the user for the export folder. For Siemens TIA Portal V18, [TiaPortalExport](https://github.com/jhoonas/TiaPortalExport) writes the blocks as SimaticML XML (plus SCL source), the text lists, alarm texts and project texts as CSV, the WinCC Unified screens with `--hmi`, and Markdown documentation with `--markdown`; its `index.csv` lists every block with its language. For other systems use PLCopen XML, structured text sources, and the HMI's text lists and screen definitions. Search the export with ordinary file tools. Markdown documentation may show FBD and LAD networks as SCL-like text, so take a network's language from the XML (`<ProgrammingLanguage>`) before proposing a change in it. Note:
 - the steps and their names, and each step's watchdog or timeout;
 - the text lists for alarms, warnings and step names, exactly as written (spaces and punctuation included);
 - which alarm reason can be raised in which step. Search the code for every assignment of the reason variable and record the step around it;
@@ -110,7 +110,7 @@ All scripts are plain Python 3 (Pillow, NumPy) or Node.js. Run them from the tes
 | `draw_boxes.py` | Draws highlight boxes from `boxes.json` onto images (img/ to img/hl/). |
 | `contact_sheet.py` | Puts several images on one sheet so you can check the boxes. |
 | `build_report_data.py` | Collects `report_text.py` and `cases_*.py` into `report.json`, counts verdicts, and lists missing images or boxes. |
-| `make_report.js` | Builds the Word report from `report.json` and the images (needs the `docx` package: if it is missing, run `npm install docx@9` in the work folder). |
+| `make_report.js` | Builds the report from `report.json` and the images: `report.docx`, `report.pdf` (PDF only), or `report.docx --pdf` (both). Needs the `docx` package: if it is missing, run `npm install docx@9` in the work folder. The PDF is made by Word on Windows, else by LibreOffice. |
 | `text_width.py` | Measures text widths in screenshots, fits the HMI font, and checks a list of texts against a width limit. |
 | `wait_for_log.py` | Waits for a new log line matching a regex (file or HTTP), then waits N s and runs a command. |
 

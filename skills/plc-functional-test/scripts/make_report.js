@@ -1,13 +1,19 @@
 // Builds the functional test report (.docx) from report.json and the images in img/ (img/hl/ when boxed).
-// usage (in the work folder): node <skill>/scripts/make_report.js "My test report.docx" [--data report.json] [--img img]
+// usage (in the work folder): node <skill>/scripts/make_report.js "My test report.docx" [--pdf] [--data report.json] [--img img]
+// An output name ending in .pdf gives only a PDF; --pdf gives the .docx and a PDF next to it. The PDF is made by
+// Microsoft Word on Windows, else by LibreOffice (soffice on the PATH, in its usual install folder, or in SOFFICE).
 // Needs the "docx" npm package: run `npm install` once in <skill>/scripts, or set DOCX_MODULE to its folder.
 // Branding comes from report.json "branding": { org, footer, logo (png path), accent (hex), font, page ("A4" | "letter") }.
 const fs = require("fs");
 const path = require("path");
+const os = require("os");
+const { spawnSync } = require("child_process");
+const { pathToFileURL } = require("url");
 
-const USAGE = "usage: node make_report.js [OUT.docx] [--data report.json] [--img img]\n" +
-  "Builds the Word report from report.json (written by build_report_data.py) and the images in img/; " +
-  "a boxed copy in img/hl/ is used when there is one.";
+const USAGE = "usage: node make_report.js [OUT.docx | OUT.pdf] [--pdf] [--data report.json] [--img img]\n" +
+  "Builds the report from report.json (written by build_report_data.py) and the images in img/; " +
+  "a boxed copy in img/hl/ is used when there is one.\n" +
+  "OUT.pdf writes only a PDF; --pdf writes the .docx and a PDF next to it (needs Word on Windows, or LibreOffice).";
 const args = process.argv.slice(2);
 if (args.includes("-h") || args.includes("--help")) { console.log(USAGE); process.exit(0); }
 function option(name, def) {
@@ -18,7 +24,10 @@ function option(name, def) {
 }
 const DATA = path.resolve(option("--data", "report.json"));
 const IMG = path.resolve(option("--img", "img"));
+function flag(name) { const i = args.indexOf(name); if (i < 0) return false; args.splice(i, 1); return true; }
+const PDF_TOO = flag("--pdf");
 const OUT = path.resolve(args[0] || "report.docx");
+const PDF_ONLY = /\.pdf$/i.test(OUT);
 
 function loadDocx() {
   const tries = [process.env.DOCX_MODULE, path.join(process.cwd(), "node_modules", "docx"), path.join(__dirname, "node_modules", "docx")];
@@ -185,11 +194,92 @@ const doc = new Document({
     children: body,
   }],
 });
-Packer.toBuffer(doc).then((buf) => {
-  const out = OUT;
-  try { fs.writeFileSync(out, buf); } catch (e) {
-    if (e.code === "EBUSY") { console.error(out + " is open (Word?). Give another file name."); process.exit(1); }
+// Word through COM: open the .docx read-only, export it as PDF with heading bookmarks, close it unsaved.
+// Word is quit only when no other document is open, so a Word session the user has open is left alone.
+const PS_WORD = `$ErrorActionPreference = 'Stop'
+$w = New-Object -ComObject Word.Application
+$alerts = $w.DisplayAlerts
+try {
+  $w.DisplayAlerts = 0
+  $d = $w.Documents.Open($env:REPORT_DOCX, $false, $true, $false)
+  try { $d.ExportAsFixedFormat($env:REPORT_PDF, 17, $false, 0, 0, 1, 1, 0, $true, $true, 1, $true, $true, $false) }
+  finally { $d.Close(0) }
+} finally {
+  $w.DisplayAlerts = $alerts
+  if ($w.Documents.Count -eq 0) { $w.Quit() }
+}`;
+
+function findSoffice() {
+  const fixed = [process.env.SOFFICE, "C:\\Program Files\\LibreOffice\\program\\soffice.exe",
+    "C:\\Program Files (x86)\\LibreOffice\\program\\soffice.exe", "/Applications/LibreOffice.app/Contents/MacOS/soffice"];
+  for (const f of fixed) if (f && fs.existsSync(f)) return f;
+  for (const name of ["soffice", "libreoffice"]) {
+    const r = spawnSync(name, ["--version"], { timeout: 60000, encoding: "utf8" });
+    if (r.status === 0) return name;
+  }
+  return null;
+}
+
+function firstLine(r) {
+  if (r.error) return r.error.code === "ETIMEDOUT" ? "timed out" : r.error.message;
+  const s = ((r.stderr || "") + (r.stdout || "")).trim();
+  return s ? s.split(/\r?\n/).find((l) => l.trim()) : "exit code " + r.status;
+}
+
+// Returns the converter used, or null with the reasons in errors.
+function toPdf(docx, pdf, errors) {
+  if (process.platform === "win32") {
+    const r = spawnSync("powershell", ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(PS_WORD, "utf16le").toString("base64")],
+      { env: { ...process.env, REPORT_DOCX: docx, REPORT_PDF: pdf }, timeout: 300000, encoding: "utf8" });
+    if (r.status === 0 && fs.existsSync(pdf)) return "Word";
+    errors.push("Word: " + firstLine(r));
+  }
+  const soffice = findSoffice();
+  if (!soffice) { errors.push("LibreOffice: soffice not found (install it, or set SOFFICE to its path)"); return null; }
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "report-pdf-"));
+  try {
+    // A separate profile lets the conversion run while another LibreOffice window is open.
+    const r = spawnSync(soffice, ["--headless", "-env:UserInstallation=" + pathToFileURL(path.join(tmp, "profile")).href,
+      "--convert-to", "pdf", "--outdir", tmp, docx], { timeout: 300000, encoding: "utf8" });
+    const made = path.join(tmp, path.basename(docx).replace(/\.docx$/i, "") + ".pdf");
+    if (fs.existsSync(made)) { fs.copyFileSync(made, pdf); return "LibreOffice"; }
+    errors.push("LibreOffice: " + firstLine(r));
+    return null;
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+}
+
+function writeOrExit(file, buf) {
+  try { fs.writeFileSync(file, buf); } catch (e) {
+    if (e.code === "EBUSY" || e.code === "EPERM") { console.error(file + " is open in another program. Close it or give another file name."); process.exit(1); }
     throw e;
   }
-  console.log("wrote", out, (buf.length / 1e6).toFixed(1), "MB");   // 1e6 is a constant
+}
+
+Packer.toBuffer(doc).then((buf) => {
+  const mb = (buf.length / 1e6).toFixed(1);   // 1e6 is a constant
+  if (!PDF_ONLY) { writeOrExit(OUT, buf); console.log("wrote", OUT, mb, "MB"); }
+  if (!PDF_ONLY && !PDF_TOO) return;
+  const pdf = PDF_ONLY ? OUT : OUT.replace(/\.docx$/i, "") + ".pdf";
+  if (fs.existsSync(pdf)) {
+    try { fs.unlinkSync(pdf); } catch (e) { console.error(pdf + " is open in another program. Close it or give another file name."); process.exit(1); }
+  }
+  let docx = OUT, tmp = null;
+  if (PDF_ONLY) {
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), "report-"));
+    docx = path.join(tmp, path.basename(OUT).replace(/\.pdf$/i, "") + ".docx");
+    fs.writeFileSync(docx, buf);
+  }
+  const errors = [];
+  const how = toPdf(docx, pdf, errors);
+  if (how) console.log("wrote", pdf, "(by " + how + ")");
+  else {
+    console.error("no PDF made:\n  " + errors.join("\n  "));
+    if (PDF_ONLY) {
+      const keep = OUT.replace(/\.pdf$/i, "") + ".docx";
+      writeOrExit(keep, buf);
+      console.error("the report is in " + keep);
+    }
+  }
+  if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
+  if (!how) process.exit(1);
 });

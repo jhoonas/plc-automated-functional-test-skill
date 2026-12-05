@@ -54,14 +54,14 @@ In any text, `**bold**` is rendered bold.
 ```
 python <skill>/scripts/draw_boxes.py
 python <skill>/scripts/build_report_data.py
-node   <skill>/scripts/make_report.js "My test report.docx"
+node   <skill>/scripts/make_report.js "My test report.docx" --pdf
 ```
 `build_report_data.py` prints:
 - the verdict counts;
 - the Fails;
 - any shot without an image or a box.
 
-Fix those before building. If the .docx is open in Word, write to a new name. Both scripts take `--img` (default `img`); build_report_data.py takes `--out` and make_report.js `--data` (default `report.json`) if you keep the data elsewhere.
+Fix those before building. `--pdf` also writes `My test report.pdf`; a name ending in `.pdf` writes only the PDF. If a file is open in Word or a PDF viewer, write to a new name. Both scripts take `--img` (default `img`); build_report_data.py takes `--out` and make_report.js `--data` (default `report.json`) if you keep the data elsewhere.
 
 ## Rules that keep a report trustworthy
 - **Point in time.** Describe the state that was tested, and nothing else.
@@ -71,4 +71,4 @@ Fix those before building. If the .docx is open in Word, write to a new name. Bo
 - **Exact texts.** Quote alarm and step texts exactly as shown, including odd spacing. Spacing errors are findings.
 - **Times.** Give the clock for each time ("HMI clock", "PLC 10:42:07"), and the offset between them.
 - **Verdict honesty.** Not reproducible and Not run each need a reason. A rig failure (a late click, a simulator quirk) is redone or explained; it is not a Fail of the program.
-- **Check the output.** Convert to PDF (LibreOffice: `soffice --headless --convert-to pdf "My test report.docx"`; Word: Save As PDF) and look at a few pages: the title, the summary, a case with screenshots, the notes.
+- **Check the output.** Look at a few pages of the PDF: the title, the summary, a case with screenshots, the notes.

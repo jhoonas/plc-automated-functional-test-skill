@@ -10,7 +10,7 @@ python ../../scripts/stitch_tiles.py img/B1_stitched.png tiles/left.png tiles/ri
 python ../../scripts/draw_boxes.py
 python ../../scripts/contact_sheet.py sheet.png B1_running C1_alarm E1_watchdog
 python ../../scripts/build_report_data.py
-node   ../../scripts/make_report.js "Tank 1 functional test (example).docx"
+node   ../../scripts/make_report.js "Tank 1 functional test (example).docx" --pdf
 ```
 
 Then try the text width check on the alarm texts. The example screens use Arial (or DejaVu Sans) at 20 px, and the alarm line shows about 1060 px:

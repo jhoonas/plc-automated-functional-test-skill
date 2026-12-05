@@ -1,11 +1,22 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "plc-functional-test",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Functional-test PLC sequence software on a simulator through its HMI: provoke each fault the code handles, compare what the operator sees with the source export, and write a Word report with highlighted screenshots and pasteable fixes.",
-  "author": { "name": "jhoonas" },
+  "author": {
+    "name": "jhoonas"
+  },
   "homepage": "https://github.com/jhoonas/plc-automated-functional-test-skill",
   "repository": "https://github.com/jhoonas/plc-automated-functional-test-skill",
   "license": "MIT",
-  "keywords": ["plc", "functional-testing", "test-automation", "hmi", "scada", "siemens", "wincc", "industrial-automation"]
+  "keywords": [
+    "plc",
+    "functional-testing",
+    "test-automation",
+    "hmi",
+    "scada",
+    "siemens",
+    "wincc",
+    "industrial-automation"
+  ]
 }
