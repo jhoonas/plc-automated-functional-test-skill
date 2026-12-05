@@ -1,0 +1,11 @@
+node_modules/
+package-lock.json
+__pycache__/
+*.pyc
+# outputs of the example
+skills/plc-functional-test/examples/tank-fill/img/
+skills/plc-functional-test/examples/tank-fill/tiles/
+skills/plc-functional-test/examples/tank-fill/report.json
+skills/plc-functional-test/examples/tank-fill/sheet.png
+skills/plc-functional-test/examples/tank-fill/*.docx
+~$*.docx

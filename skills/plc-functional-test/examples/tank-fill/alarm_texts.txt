@@ -1,0 +1,4 @@
+TANK 1 | XV-101 inlet valve not open | step 2.0 Open inlet valve
+TANK 1 | filling took longer than 3 min | step 3.0 Filling
+TANK 1 | LT-101 level signal lost or out of range | step 3.0 Filling
+TANK 1 | XV-102 outlet valve did not close within its travel time of 10 s | step 4.1 Drain, closing the outlet valve

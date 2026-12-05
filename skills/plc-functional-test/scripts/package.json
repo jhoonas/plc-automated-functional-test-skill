@@ -1,0 +1,10 @@
+{
+  "name": "plc-functional-test-scripts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Report builder dependency for the plc-functional-test skill",
+  "license": "MIT",
+  "dependencies": {
+    "docx": "^9.0.0"
+  }
+}

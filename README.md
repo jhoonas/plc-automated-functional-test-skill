@@ -1,0 +1,75 @@
+# PLC functional test: a skill for Claude
+
+A [Claude skill](https://docs.claude.com/en/docs/claude-code/skills) that lets Claude functional-test PLC sequence software on a simulator or an isolated test rig. Claude does it the way an operator meets the program:
+- provoke each condition the code handles: a failing start check, a failing command, a step timeout, lost communication, an operator button;
+- watch what the HMI and the alarm system show, and compare it with what the source code says should happen;
+- write it all up in a Word report with highlighted full-resolution screenshots;
+- for each failure, write a fix you can paste, then retest after your download.
+
+The skill is a method plus a few scripts. It is not tied to one PLC vendor. It works best when Claude can see the HMI: a web HMI driven with browser automation such as Claude in Chrome, OPC UA, or screenshots you provide. It also needs the project's source as an export, because the expected results come from the code, not from guesses.
+
+## What is inside
+
+```
+skills/plc-functional-test/
+  SKILL.md                         the method: safety gate, workflow, verdicts, traps
+  references/
+    test-plan-template.md          phases and case types for a step-chain sequence
+    web-hmi.md                     driving a browser HMI: coordinates, tiles, popups, timed clicks
+    evidence-and-report.md         work folder, case data format, report rules
+    writing-fixes.md               fixes the program owner can paste, and the runbook
+  scripts/
+    stitch_tiles.py                full-resolution screenshot from two overlapping tiles
+    draw_boxes.py                  highlight boxes from boxes.json
+    contact_sheet.py               check the boxed images at a glance
+    build_report_data.py           collect cases into report.json, count verdicts, find gaps
+    make_report.js                 the Word report (needs the docx npm package)
+    text_width.py                  measure, fit and check HMI text widths (cut alarm texts)
+    wait_for_log.py                time an action from a log event (file or HTTP)
+  examples/tank-fill/              an invented sequence that runs the report pipeline without a PLC
+```
+
+## Install
+
+Copy `skills/plc-functional-test` into your Claude Code skills folder: `~/.claude/skills/` for all projects, or `<project>/.claude/skills/` for one project. Then install the report builder's dependency once:
+
+```
+cd ~/.claude/skills/plc-functional-test/scripts
+npm install
+```
+
+Requirements:
+- Python 3.9+ with Pillow and NumPy (`pip install pillow numpy`);
+- Node.js 18+;
+- Microsoft Word or LibreOffice, to look at the report;
+- a browser-automation tool for web HMIs, for example Claude in Chrome.
+
+Then ask Claude something like *"Functional test the fill sequence on the simulator: the export is in C:\\exports\\line1, the HMI is at https://my-sim/WebRH"*.
+
+## Try the example
+
+```
+cd skills/plc-functional-test/examples/tank-fill
+python make_example_images.py
+python ../../scripts/draw_boxes.py
+python ../../scripts/build_report_data.py
+node ../../scripts/make_report.js "Tank 1 functional test (example).docx"
+```
+
+## What it has been used on
+
+The method and scripts come from functional tests of one sequence:
+- a Siemens S7-1500 program running in PLCSIM Advanced;
+- a WinCC Unified HMI used through its web runtime (WebRH) in Chrome;
+- an external application connected over OPC UA;
+- driven by Claude Code with Claude in Chrome.
+
+Other PLCs, HMIs and simulators have not been tried. The method is meant to carry over, but expect to adapt the HMI notes. Reports of what worked elsewhere are welcome.
+
+## Safety
+
+This skill provokes faults, forces values and presses stop, abort and retry buttons on purpose. **Use it only on a simulator or an isolated test rig that cannot move real equipment.** The skill tells Claude to confirm this with you before the first action that changes anything, and never to change the PLC or HMI program itself. You stay responsible for where you point it.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). No warranty: see the licence text.
