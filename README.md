@@ -11,6 +11,7 @@ The skill is a method plus a few scripts. It is not tied to one PLC vendor. It w
 ## What is inside
 
 ```
+.claude-plugin/                    plugin and marketplace manifests, so Claude Code can install it
 skills/plc-functional-test/
   SKILL.md                         the method: safety gate, workflow, verdicts, traps
   references/
@@ -31,12 +32,22 @@ skills/plc-functional-test/
 
 ## Install
 
-Copy `skills/plc-functional-test` into your Claude Code skills folder: `~/.claude/skills/` for all projects, or `<project>/.claude/skills/` for one project. Then install the report builder's dependency once:
+In Claude Code (2.1.275 or later):
 
 ```
-cd ~/.claude/skills/plc-functional-test/scripts
-npm install
+/plugin install plc-functional-test --marketplace jhoonas/plc-automated-functional-test-skill
 ```
+
+On older versions, add the marketplace first:
+
+```
+/plugin marketplace add jhoonas/plc-automated-functional-test-skill
+/plugin install plc-functional-test@jhoonas
+```
+
+Or copy `skills/plc-functional-test` by hand into `~/.claude/skills/` (all projects) or `<project>/.claude/skills/` (one project).
+
+The Word report needs the `docx` npm package. Install it once in the folder you test from: `npm install docx@9`. Claude does this itself when it is missing.
 
 Requirements:
 - Python 3.9+ with Pillow and NumPy (`pip install pillow numpy`);
@@ -50,6 +61,7 @@ Then ask Claude something like *"Functional test the fill sequence on the simula
 
 ```
 cd skills/plc-functional-test/examples/tank-fill
+npm install docx@9
 python make_example_images.py
 python ../../scripts/draw_boxes.py
 python ../../scripts/build_report_data.py

@@ -2,7 +2,7 @@
 
 A made-up fill sequence with four cases, showing the report pipeline end to end without any PLC. The images are drawn by `make_example_images.py`; nothing here comes from a real plant.
 
-Run it from this folder (Python 3 with Pillow and NumPy; Node.js; `npm install` done once in `../../scripts`):
+Run it from this folder (Python 3 with Pillow and NumPy; Node.js; `npm install docx@9` done once in this folder):
 
 ```
 python make_example_images.py

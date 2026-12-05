@@ -110,7 +110,7 @@ All scripts are plain Python 3 (Pillow, NumPy) or Node.js. Run them from the tes
 | `draw_boxes.py` | Draws highlight boxes from `boxes.json` onto images (img/ to img/hl/). |
 | `contact_sheet.py` | Puts several images on one sheet so you can check the boxes. |
 | `build_report_data.py` | Collects `report_text.py` and `cases_*.py` into `report.json`, counts verdicts, and lists missing images or boxes. |
-| `make_report.js` | Builds the Word report from `report.json` and the images (`npm install` in `scripts/` first). |
+| `make_report.js` | Builds the Word report from `report.json` and the images (needs the `docx` package: if it is missing, run `npm install docx@9` in the work folder). |
 | `text_width.py` | Measures text widths in screenshots, fits the HMI font, and checks a list of texts against a width limit. |
 | `wait_for_log.py` | Waits for a new log line matching a regex (file or HTTP), then waits N s and runs a command. |
 

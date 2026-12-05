@@ -1,0 +1,16 @@
+{
+  "name": "jhoonas",
+  "owner": {
+    "name": "jhoonas"
+  },
+  "metadata": {
+    "description": "Skills for testing PLC and HMI software."
+  },
+  "plugins": [
+    {
+      "name": "plc-functional-test",
+      "source": "./",
+      "description": "Functional-test PLC sequence software on a simulator through its HMI and write a Word report with highlighted screenshots and pasteable fixes."
+    }
+  ]
+}

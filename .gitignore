@@ -8,4 +8,5 @@ skills/plc-functional-test/examples/tank-fill/tiles/
 skills/plc-functional-test/examples/tank-fill/report.json
 skills/plc-functional-test/examples/tank-fill/sheet.png
 skills/plc-functional-test/examples/tank-fill/*.docx
+skills/plc-functional-test/examples/tank-fill/package.json
 ~$*.docx
